@@ -1,3 +1,3 @@
 import { describe, expect, it } from "vitest";
-import { trilinkrEmail, passwordSchema } from "@/lib/validation";
-describe("server validation", () => { it("accepts only TriLinkr email addresses", () => { expect(trilinkrEmail.safeParse("member@trilinkr.com").success).toBe(true); expect(trilinkrEmail.safeParse("member@example.com").success).toBe(false); }); it("requires a strong temporary or new password", () => { expect(passwordSchema.safeParse("Short1").success).toBe(false); expect(passwordSchema.safeParse("A secure password 123").success).toBe(true); }); });
+import { userEmail, passwordSchema } from "@/lib/validation";
+describe("server validation", () => { it("accepts TriLinkr and public email addresses", () => { expect(userEmail.safeParse("member@trilinkr.com").success).toBe(true); expect(userEmail.safeParse("Someone@Gmail.com").data).toBe("someone@gmail.com"); expect(userEmail.safeParse("not-an-email").success).toBe(false); }); it("requires a strong temporary or new password", () => { expect(passwordSchema.safeParse("Short1").success).toBe(false); expect(passwordSchema.safeParse("A secure password 123").success).toBe(true); }); });

@@ -19,7 +19,7 @@ export function TeamCreateForm() {
   // Submit manually so the typed details stay in the form when something needs fixing.
   return <form ref={formRef} onSubmit={(event) => { event.preventDefault(); const formData = new FormData(event.currentTarget); startTransition(async () => { const result = await createUser(formData); setState(result); if (result.ok) formRef.current?.reset(); }); }} className="mt-4 grid gap-4 md:grid-cols-4">
     <Input name="name" placeholder="Full name" required />
-    <Input name="email" type="email" placeholder="name@trilinkr.com" required />
+    <Input name="email" type="email" placeholder="Email address" required />
     <Input name="phone" type="tel" placeholder="Phone number" />
     <Input name="dateOfBirth" type="date" aria-label="Date of birth" />
     <Input name="monthlySalary" type="number" min="0" step="1" placeholder="Monthly salary (₹)" />
