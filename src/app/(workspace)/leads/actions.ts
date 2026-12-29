@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { audit, db, leadAccess, leadComments, leads, users } from "@/lib/domain";
+import { additionalContactsSchema, readAdditionalContacts } from "@/lib/lead-contacts";
 import { canAccessLeadType, type LeadType } from "@/lib/leads";
 
 const leadStatus = z.enum(["NEW", "INTRO_SENT", "FOLLOW_UP", "WHATSAPP", "ONBOARDED", "DROPPED"]);
@@ -24,7 +25,7 @@ export async function setLeadArchived(_state: { ok: boolean; message: string }, 
 }
 const leadType = z.enum(["EMPLOYER", "CONSULTANT"]);
 const optionalEmail = z.string().trim().email().or(z.literal(""));
-const leadInput = z.object({ type: leadType, ownerUserId: z.string().uuid(), companyName: z.string().trim().min(1).max(180), contactName: z.string().trim().min(1).max(140), phone: z.string().trim().min(5).max(40), email: optionalEmail, linkedinUrl: z.string().trim().url().or(z.literal("")), status: leadStatus, comments: z.string().trim().max(5000) });
+const leadInput = z.object({ type: leadType, ownerUserId: z.string().uuid(), companyName: z.string().trim().min(1).max(180), contactName: z.string().trim().min(1).max(140), phone: z.string().trim().min(5).max(40), email: optionalEmail, linkedinUrl: z.string().trim().url().or(z.literal("")), additionalContacts: additionalContactsSchema, status: leadStatus, comments: z.string().trim().max(5000) });
 const leadUpdateInput = leadInput.omit({ comments: true }).extend({ leadId: z.string().uuid() });
 
 async function requireLeadTypeAccess(userId: string, role: string, type: LeadType) { if (!(await canAccessLeadType(userId, role, type))) throw new Error("You do not have access to this lead segment"); }
@@ -32,12 +33,12 @@ async function requireLead(leadId: string) { const lead = (await db.select().fro
 
 export async function createLead(formData: FormData) {
   const user = await requireUser();
-  const parsed = leadInput.safeParse({ type: formData.get("type"), ownerUserId: formData.get("ownerUserId"), companyName: formData.get("companyName"), contactName: formData.get("contactName"), phone: formData.get("phone"), email: formData.get("email") ?? "", linkedinUrl: formData.get("linkedinUrl") ?? "", status: formData.get("status"), comments: formData.get("comments") ?? "" });
+  const parsed = leadInput.safeParse({ type: formData.get("type"), ownerUserId: formData.get("ownerUserId"), companyName: formData.get("companyName"), contactName: formData.get("contactName"), phone: formData.get("phone"), email: formData.get("email") ?? "", linkedinUrl: formData.get("linkedinUrl") ?? "", additionalContacts: readAdditionalContacts(formData), status: formData.get("status"), comments: formData.get("comments") ?? "" });
   if (!parsed.success) throw new Error("Invalid lead details");
   await requireLeadTypeAccess(user.id, user.role, parsed.data.type);
   const owner = (await db.select({ id: users.id }).from(users).where(and(eq(users.id, parsed.data.ownerUserId), eq(users.active, true))).limit(1))[0];
   if (!owner) throw new Error("Lead owner must be an active portal user");
-  const lead = (await db.insert(leads).values({ type: parsed.data.type, ownerUserId: owner.id, companyName: parsed.data.companyName, contactName: parsed.data.contactName, phone: parsed.data.phone, email: parsed.data.email || null, linkedinUrl: parsed.data.linkedinUrl || null, status: parsed.data.status, createdByUserId: user.id }).returning())[0];
+  const lead = (await db.insert(leads).values({ type: parsed.data.type, ownerUserId: owner.id, companyName: parsed.data.companyName, contactName: parsed.data.contactName, phone: parsed.data.phone, email: parsed.data.email || null, linkedinUrl: parsed.data.linkedinUrl || null, additionalContacts: parsed.data.additionalContacts, status: parsed.data.status, createdByUserId: user.id }).returning())[0];
   if (parsed.data.comments) await db.insert(leadComments).values({ leadId: lead.id, userId: user.id, body: parsed.data.comments });
   await audit(user.id, "LEAD_CREATED", "LEAD", lead.id, { type: lead.type, status: lead.status });
   revalidatePath("/leads");
@@ -59,14 +60,14 @@ export async function updateLeadStatus(formData: FormData) {
 
 export async function updateLead(formData: FormData) {
   const user = await requireUser();
-  const parsed = leadUpdateInput.safeParse({ leadId: formData.get("leadId"), type: formData.get("type"), ownerUserId: formData.get("ownerUserId"), companyName: formData.get("companyName"), contactName: formData.get("contactName"), phone: formData.get("phone"), email: formData.get("email") ?? "", linkedinUrl: formData.get("linkedinUrl") ?? "", status: formData.get("status") });
+  const parsed = leadUpdateInput.safeParse({ leadId: formData.get("leadId"), type: formData.get("type"), ownerUserId: formData.get("ownerUserId"), companyName: formData.get("companyName"), contactName: formData.get("contactName"), phone: formData.get("phone"), email: formData.get("email") ?? "", linkedinUrl: formData.get("linkedinUrl") ?? "", additionalContacts: readAdditionalContacts(formData), status: formData.get("status") });
   if (!parsed.success) throw new Error("Invalid lead details");
   const currentLead = await requireLead(parsed.data.leadId);
   await requireLeadTypeAccess(user.id, user.role, currentLead.type);
   await requireLeadTypeAccess(user.id, user.role, parsed.data.type);
   const owner = (await db.select({ id: users.id }).from(users).where(and(eq(users.id, parsed.data.ownerUserId), eq(users.active, true))).limit(1))[0];
   if (!owner) throw new Error("Lead owner must be an active portal user");
-  await db.update(leads).set({ type: parsed.data.type, ownerUserId: owner.id, companyName: parsed.data.companyName, contactName: parsed.data.contactName, phone: parsed.data.phone, email: parsed.data.email || null, linkedinUrl: parsed.data.linkedinUrl || null, status: parsed.data.status, updatedAt: new Date() }).where(eq(leads.id, currentLead.id));
+  await db.update(leads).set({ type: parsed.data.type, ownerUserId: owner.id, companyName: parsed.data.companyName, contactName: parsed.data.contactName, phone: parsed.data.phone, email: parsed.data.email || null, linkedinUrl: parsed.data.linkedinUrl || null, additionalContacts: parsed.data.additionalContacts, status: parsed.data.status, updatedAt: new Date() }).where(eq(leads.id, currentLead.id));
   await audit(user.id, "LEAD_UPDATED", "LEAD", currentLead.id, { fromType: currentLead.type, toType: parsed.data.type, fromStatus: currentLead.status, toStatus: parsed.data.status, ownerUserId: owner.id });
   revalidatePath("/leads");
   revalidatePath(`/leads/${currentLead.id}`);
