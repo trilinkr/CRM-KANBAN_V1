@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Pencil, X } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 import { LeadContactsFields } from "@/components/lead-contacts-fields";
+import { LeadPhonesField } from "@/components/lead-phones-field";
 import type { LeadContact } from "@/lib/lead-contacts";
 import { updateLead } from "@/app/(workspace)/leads/actions";
 
@@ -46,7 +47,7 @@ export function LeadEditModal({ lead, owners }: { lead: LeadDraft; owners: Array
         <label className="text-sm font-medium">Lead owner<select name="ownerUserId" defaultValue={lead.ownerUserId} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-accent"><option value="">No owner</option>{lead.ownerUserId && !owners.some((owner) => owner.id === lead.ownerUserId) && <option value={lead.ownerUserId}>Current owner (inactive)</option>}{owners.map((owner) => <option key={owner.id} value={owner.id}>{owner.name} · {owner.email}</option>)}</select></label>
         <label className="text-sm font-medium">Company name<Input name="companyName" maxLength={180} defaultValue={lead.companyName} /></label>
         <label className="text-sm font-medium">Contact person name<Input name="contactName" maxLength={140} defaultValue={lead.contactName} /></label>
-        <label className="text-sm font-medium">Phone number<Input name="phone" maxLength={40} defaultValue={lead.phone} /></label>
+        <LeadPhonesField key={`phone-${version}`} name="phone" initial={lead.phone} />
         <label className="text-sm font-medium">Email ID<Input name="email" type="email" defaultValue={lead.email} /></label>
         <label className="text-sm font-medium">LinkedIn ID / URL<Input name="linkedinUrl" type="url" defaultValue={lead.linkedinUrl} /></label>
         <label className="text-sm font-medium">Lead status<select name="status" defaultValue={lead.status} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-accent">{statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>

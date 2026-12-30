@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { additionalContactsSchema, readAdditionalContacts } from "@/lib/lead-contacts";
+import { additionalContactsSchema, phonesSchema, readAdditionalContacts, splitPhones } from "@/lib/lead-contacts";
 
 function form(rows: string[][]) {
   const data = new FormData();
@@ -20,5 +20,21 @@ describe("additional lead contacts", () => {
     expect(check(["Asha", "", "", "https://linkedin.com/in/asha"])).toBe(true);
     expect(check(["", "98", "", ""])).toBe(true);
     expect(check(["Asha", "", "", "javascript:alert(1)"])).toBe(false);
+  });
+});
+
+describe("several phone numbers for one person", () => {
+  it("keeps every number and drops blanks", () => {
+    expect(phonesSchema.parse(" 98765 \r\n\r\n+91 12345")).toBe("98765\n+91 12345");
+    expect(phonesSchema.parse("")).toBe("");
+    expect(splitPhones("98765\n+91 12345")).toEqual(["98765", "+91 12345"]);
+  });
+  it("limits the length and count of numbers", () => {
+    expect(phonesSchema.safeParse("9".repeat(41)).success).toBe(false);
+    expect(phonesSchema.safeParse(Array(11).fill("98765").join("\n")).success).toBe(false);
+  });
+  it("keeps numbers with the right extra contact", () => {
+    const parsed = additionalContactsSchema.parse(readAdditionalContacts(form([["Asha", "1\r\n2", "", ""], ["Ravi", "3", "", ""]])));
+    expect(parsed.map((contact) => contact.phone)).toEqual(["1\n2", "3"]);
   });
 });

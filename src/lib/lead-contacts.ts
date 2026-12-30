@@ -3,10 +3,17 @@ import { z } from "zod";
 export type LeadContact = { name: string; phone: string; email: string; linkedinUrl: string };
 
 export const MAX_ADDITIONAL_CONTACTS = 20;
+export const MAX_PHONES = 10;
+
+/** A person's phone numbers are stored in one text value, one number per line. */
+export function splitPhones(value: string) { return value.split(/[\r\n]+/).map((phone) => phone.trim()).filter(Boolean); }
+export function joinPhones(phones: string[]) { return splitPhones(phones.join("\n")).join("\n"); }
+
+export const phonesSchema = z.string().transform(splitPhones).pipe(z.array(z.string().max(40)).max(MAX_PHONES)).transform(joinPhones);
 
 const contactSchema = z.object({
   name: z.string().trim().max(140),
-  phone: z.string().trim().max(40),
+  phone: phonesSchema,
   email: z.string().trim().email().or(z.literal("")),
   linkedinUrl: z.string().trim().url().regex(/^https?:\/\//i).or(z.literal("")),
 });

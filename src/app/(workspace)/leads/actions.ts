@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { audit, db, leadAccess, leadComments, leads, users } from "@/lib/domain";
-import { additionalContactsSchema, readAdditionalContacts } from "@/lib/lead-contacts";
+import { additionalContactsSchema, phonesSchema, readAdditionalContacts } from "@/lib/lead-contacts";
 import { canAccessLeadType, type LeadType } from "@/lib/leads";
 
 const leadStatus = z.enum(["NEW", "INTRO_SENT", "FOLLOW_UP", "WHATSAPP", "ONBOARDED", "DROPPED"]);
@@ -25,7 +25,7 @@ export async function setLeadArchived(_state: { ok: boolean; message: string }, 
 }
 const leadType = z.enum(["EMPLOYER", "CONSULTANT"]);
 const optionalEmail = z.string().trim().email().or(z.literal(""));
-const leadInput = z.object({ type: leadType, ownerUserId: z.string().uuid().or(z.literal("")), companyName: z.string().trim().max(180), contactName: z.string().trim().max(140), phone: z.string().trim().max(40), email: optionalEmail, linkedinUrl: z.string().trim().url().or(z.literal("")), additionalContacts: additionalContactsSchema, status: leadStatus, comments: z.string().trim().max(5000) });
+const leadInput = z.object({ type: leadType, ownerUserId: z.string().uuid().or(z.literal("")), companyName: z.string().trim().max(180), contactName: z.string().trim().max(140), phone: phonesSchema, email: optionalEmail, linkedinUrl: z.string().trim().url().or(z.literal("")), additionalContacts: additionalContactsSchema, status: leadStatus, comments: z.string().trim().max(5000) });
 const leadUpdateInput = leadInput.omit({ comments: true }).extend({ leadId: z.string().uuid() });
 
 async function requireLeadTypeAccess(userId: string, role: string, type: LeadType) { if (!(await canAccessLeadType(userId, role, type))) throw new Error("You do not have access to this lead segment"); }
