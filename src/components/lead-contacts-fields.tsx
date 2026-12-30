@@ -18,8 +18,8 @@ export function LeadContactsFields({ initial = [] }: { initial?: LeadContact[] }
     {rows.map(({ key, contact }, index) => <fieldset key={key} className="rounded-xl border border-line bg-white p-4">
       <div className="mb-3 flex items-center justify-between"><p className="text-sm font-semibold">Contact person {index + 2}</p><button type="button" onClick={() => remove(key)} aria-label={`Remove contact person ${index + 2}`} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-muted hover:bg-canvas hover:text-ink"><Trash2 size={14} /> Remove</button></div>
       <div className="grid gap-4 md:grid-cols-2">
-        <label className="text-sm font-medium">Name<Input name="extraContactName" required pattern=".*\S.*" title="Enter the contact person's name" maxLength={140} defaultValue={contact.name} placeholder="Full name" autoFocus={!contact.name} /></label>
-        <label className="text-sm font-medium">Phone number<Input name="extraContactPhone" minLength={5} maxLength={40} defaultValue={contact.phone} placeholder="Phone number" /></label>
+        <label className="text-sm font-medium">Name<Input name="extraContactName" maxLength={140} defaultValue={contact.name} placeholder="Full name" autoFocus={contact === empty} /></label>
+        <label className="text-sm font-medium">Phone number<Input name="extraContactPhone" maxLength={40} defaultValue={contact.phone} placeholder="Phone number" /></label>
         <label className="text-sm font-medium">Email ID<Input name="extraContactEmail" type="email" defaultValue={contact.email} placeholder="name@company.com" /></label>
         <label className="text-sm font-medium">LinkedIn ID / URL<Input name="extraContactLinkedin" type="url" pattern="[Hh][Tt][Tt][Pp][Ss]?://.*" title="Paste the full link, starting with https://" defaultValue={contact.linkedinUrl} placeholder="https://linkedin.com/in/..." /></label>
       </div>

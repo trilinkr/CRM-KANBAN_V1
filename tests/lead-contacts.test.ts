@@ -15,10 +15,10 @@ describe("additional lead contacts", () => {
     ]);
   });
   it("returns nothing when no extra contacts were added", () => { expect(readAdditionalContacts(new FormData())).toEqual([]); });
-  it("requires a name and rejects unsafe links", () => {
+  it("keeps every field optional but rejects unsafe links", () => {
     const check = (row: string[]) => additionalContactsSchema.safeParse(readAdditionalContacts(form([row]))).success;
     expect(check(["Asha", "", "", "https://linkedin.com/in/asha"])).toBe(true);
-    expect(check(["", "98765", "", ""])).toBe(false);
+    expect(check(["", "98", "", ""])).toBe(true);
     expect(check(["Asha", "", "", "javascript:alert(1)"])).toBe(false);
   });
 });
